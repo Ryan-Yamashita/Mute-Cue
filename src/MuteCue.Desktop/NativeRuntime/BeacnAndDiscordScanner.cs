@@ -148,6 +148,28 @@ namespace BeacnMuteOverlay {
             public Rect Bounds;
         }
 
+        // Newer BEACN versions expose editable fader names. Confirm a candidate
+        // against the card's lock button before using it: other edit fields in
+        // the same mixer (application names and device assignments) are not
+        // fader headers. Keep the original Text-header path for older versions.
+        internal sealed class EditableFaderHeaderTracker<T> where T : class {
+            private T pending;
+
+            internal T Observe(bool isEdit, bool isCustom, bool isButton, string automationId, T candidate) {
+                if (isEdit) {
+                    pending = candidate;
+                    return null;
+                }
+                string id = automationId ?? String.Empty;
+                if (isCustom || (isButton && id.StartsWith("MixerKnobUIMenu", StringComparison.Ordinal))) {
+                    return null;
+                }
+                T confirmed = isButton && id.StartsWith("lockButton", StringComparison.Ordinal) ? pending : null;
+                pending = null;
+                return confirmed;
+            }
+        }
+
         private sealed class HardwareRefreshRequest {
             public string PreferredName;
             public string OutputCandidateName;
@@ -1139,6 +1161,8 @@ namespace BeacnMuteOverlay {
                         elementCount += elements.Count;
                         string currentFaderName = null;
                         string currentAction = null;
+                        bool currentFaderFromEditableHeader = false;
+                        var editableHeaders = new EditableFaderHeaderTracker<TextCandidate>();
                         List<TextCandidate> recentTexts = new List<TextCandidate>();
                         for (int index = 0; index < elements.Count; index++) {
                             AutomationElement element = elements[index];
@@ -1157,10 +1181,39 @@ namespace BeacnMuteOverlay {
                                 lockedRegionRight = info.BoundingRectangle.Left;
                             }
 
+                            bool isEdit = info.ControlType == ControlType.Edit;
+                            string editableName = isEdit ? (info.Name ?? String.Empty).Trim() : String.Empty;
+                            TextCandidate editableHeader = editableHeaders.Observe(
+                                isEdit,
+                                info.ControlType == ControlType.Custom,
+                                info.ControlType == ControlType.Button,
+                                info.AutomationId,
+                                isEdit && !String.IsNullOrWhiteSpace(editableName)
+                                    ? new TextCandidate { Name = editableName, ProcessId = info.ProcessId, Bounds = info.BoundingRectangle }
+                                    : null
+                            );
+                            if (editableHeader != null) {
+                                currentFaderName = editableHeader.Name;
+                                currentAction = null;
+                                currentFaderFromEditableHeader = true;
+                                if (!IsConfiguredFaderName(currentFaderName) && !discovered.ContainsKey(currentFaderName)) {
+                                    structuralNameCount++;
+                                }
+                                GetOrCreateFader(
+                                    discovered,
+                                    currentFaderName,
+                                    editableHeader.ProcessId,
+                                    editableHeader.Bounds,
+                                    ref detectedNameCount
+                                );
+                            }
+                            if (isEdit) continue;
+
                             if (info.ControlType == ControlType.Text) {
                                 string text = (info.Name ?? String.Empty).Trim();
                                 if (IsAllActionLabel(text)) {
-                                    TextCandidate structuralHeader = FindHeaderCandidate(recentTexts, info.BoundingRectangle);
+                                    TextCandidate structuralHeader = currentFaderFromEditableHeader
+                                        ? null : FindHeaderCandidate(recentTexts, info.BoundingRectangle);
                                     bool configuredCurrent = IsConfiguredFaderName(currentFaderName);
                                     bool configuredStructural = structuralHeader != null && IsConfiguredFaderName(structuralHeader.Name);
                                     if (structuralHeader != null && (!configuredCurrent || configuredStructural)) {
@@ -1218,6 +1271,7 @@ namespace BeacnMuteOverlay {
                                     if (IsConfiguredFaderName(text)) {
                                         currentFaderName = text;
                                         currentAction = null;
+                                        currentFaderFromEditableHeader = false;
                                         GetOrCreateFader(
                                             discovered,
                                             text,
