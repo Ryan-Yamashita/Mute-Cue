@@ -180,7 +180,7 @@ public sealed class NativeMuteCueRuntime : IDisposable
             (DateTime.UtcNow - _lastTraceFlushUtc).TotalSeconds >= 1)
         {
             _lastTraceFlushUtc = DateTime.UtcNow;
-            BeacnTimingTrace.Record("scanner", "", $"scanMs={BeacnAppScanner.LastScanMilliseconds:0};pending={BeacnAppScanner.HasPendingChanges};geometrySettling={BeacnAppScanner.GeometryRefreshInProgress};faders={_beacnStates.Length};lastEvent={BeacnAppScanner.LastActionEventSummary}");
+            BeacnTimingTrace.Record("scanner", "", $"scanMs={BeacnAppScanner.LastScanMilliseconds:0};pending={BeacnAppScanner.HasPendingChanges};geometrySettling={BeacnAppScanner.GeometryRefreshInProgress};faders={_beacnStates.Length};lastEvent={BeacnAppScanner.LastActionEventSummary};discovery={BeacnAppScanner.DiagnosticSummary}");
             BeacnTimingTrace.Flush();
         }
     }
