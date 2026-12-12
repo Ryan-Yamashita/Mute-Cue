@@ -75,7 +75,7 @@ public partial class App : System.Windows.Application
         LegacyInstallMigration.CleanupPerUserInstallation();
         var settings = NativeSettingsDocument.Load(AppPaths.SettingsPath);
         StartupRegistrationService.RepairExistingRegistration();
-        var compatibility = CompatibilityDiagnostics.FromArguments(e.Args, AppChannel.IsDevelopment);
+        var compatibility = CompatibilityDiagnostics.ForApplicationStartup(e.Args, AppChannel.IsDevelopment);
         _runtime = new NativeMuteCueRuntime(settings, compatibility);
         _runtime.Start();
 
