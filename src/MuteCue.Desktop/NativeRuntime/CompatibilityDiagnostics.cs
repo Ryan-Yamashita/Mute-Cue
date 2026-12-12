@@ -4,8 +4,8 @@ using System.Collections.Generic;
 namespace MuteCue.Desktop.NativeRuntime;
 
 /// <summary>
-/// Startup-only diagnostic switches for isolating conflicts with protected games.
-/// Intentionally unavailable in Stable: production behavior is unchanged.
+/// Personal Dev startup profile and explicit diagnostic switches for isolating conflicts.
+/// Stable behavior is unchanged.
 /// </summary>
 internal readonly record struct CompatibilityDiagnostics(
     bool DisableGlobalHooks,
@@ -17,6 +17,33 @@ internal readonly record struct CompatibilityDiagnostics(
     bool EnableBeacnOutputProbe = false,
     bool EnableBeacnEventRefresh = false)
 {
+    // Default Dev launches (including direct EXE launches and shortcuts) use the
+    // exact USB-free configuration verified on the user's updated BEACN mixer.
+    // Explicit diagnostic switches still select the historical isolation profiles.
+    internal static CompatibilityDiagnostics ForApplicationStartup(IEnumerable<string> arguments, bool isDevelopment)
+    {
+        if (!isDevelopment) return default;
+
+        var switches = new HashSet<string>(arguments, StringComparer.OrdinalIgnoreCase);
+        foreach (var argument in switches)
+        {
+            if (argument.StartsWith("--dev-", StringComparison.OrdinalIgnoreCase))
+            {
+                return FromArguments(switches, isDevelopment: true);
+            }
+        }
+
+        return new CompatibilityDiagnostics(
+            DisableGlobalHooks: false,
+            DisableUsbCapture: true,
+            DisableOverlay: false,
+            EnableFastBeacnFallback: true,
+            EnableBeacnTiming: true,
+            EnableBeacnWinEvents: true,
+            EnableBeacnOutputProbe: true,
+            EnableBeacnEventRefresh: true);
+    }
+
     internal static CompatibilityDiagnostics FromArguments(IEnumerable<string> arguments, bool isDevelopment)
     {
         if (!isDevelopment)
