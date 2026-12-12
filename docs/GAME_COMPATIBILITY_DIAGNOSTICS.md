@@ -1,5 +1,21 @@
 # Game compatibility investigation (Dev only)
 
+## Personal daily-use build
+
+The updated BEACN mixer was tested successfully with the USB-free, event-prioritized
+Dev configuration, including physical knob presses, Mute to Audience, minimized
+BEACN, and Discord. The user chose to make this the permanent personal Dev
+profile. Normal Dev launches now select that exact configuration automatically:
+double-click `artifacts\dev\MuteCue-Dev.exe` or run
+`Build and Launch Mute Cue Dev.cmd` without any flags. Explicit diagnostic
+switches retain their old isolation behavior; do not use the USB capture
+diagnostics as the daily profile. Timing logs remain local and bounded as in the
+tested configuration. Stable and the main branch are not promoted by this change.
+Long-duration game stability and the Hardware fader remain unverified.
+
+The investigation below describes the historical experiments; references to the
+old default Dev behavior predate the personal startup profile.
+
 Mute Cue does not intentionally hook, inject into, or inspect game processes. This diagnostic branch lets us isolate potential interactions with protected games without changing Stable or changing normal Dev behavior.
 
 ## Safety and scope
@@ -24,7 +40,7 @@ The available combinations are:
 
 | Launch arguments | Expected difference |
 | --- | --- |
-| *(none)* | Baseline: original behavior |
+| *(none)* | Current personal default: verified USB-free event-prioritized profile |
 | `--dev-no-usb-capture` | No USBPcap capture or route discovery. BEACN UI scanning, hotkeys, Discord and overlay remain; physical mixer presses may show with a delay |
 | `--dev-no-global-hooks` | No global keyboard/mouse hook registration. USB button detection, BEACN UI scanning, Discord and overlay remain; click/hotkey predictions may show with a delay |
 | `--dev-no-overlay` | The indicator window remains hidden. Mute detection continues, to isolate overlay rendering |
