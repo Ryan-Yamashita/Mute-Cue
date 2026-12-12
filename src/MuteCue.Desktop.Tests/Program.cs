@@ -108,7 +108,17 @@ try
     Assert(!outputProbe.EnableBeacnEventRefresh,
         "Observation-only output sampling must remain observation-only by default.");
 
-    Assert(CompatibilityDiagnostics.FromArguments([], isDevelopment: true) == default, "Normal Dev behavior must remain unchanged.");
+    Assert(CompatibilityDiagnostics.FromArguments([], isDevelopment: true) == default,
+        "The explicit diagnostic parser must retain the historical baseline.");
+    Assert(CompatibilityDiagnostics.ForApplicationStartup([], isDevelopment: true) == eventRefresh,
+        "Normal personal Dev startup must use the exact hardware-verified USB-free event-refresh profile.");
+    Assert(CompatibilityDiagnostics.ForApplicationStartup(["--startup", "--preview-overlay"], isDevelopment: true) == eventRefresh,
+        "Normal startup and shortcut arguments must preserve the personal Dev profile.");
+    Assert(CompatibilityDiagnostics.ForApplicationStartup([], isDevelopment: false) == default,
+        "Stable startup must remain unchanged.");
+    Assert(CompatibilityDiagnostics.ForApplicationStartup(["--dev-no-usb-capture"], isDevelopment: true) ==
+        CompatibilityDiagnostics.FromArguments(["--dev-no-usb-capture"], isDevelopment: true),
+        "Explicit isolation profiles must remain reproducible.");
     Assert(developmentCompatibility.StatusDescription.Contains("global input hooks", StringComparison.Ordinal), "Diagnostic status must describe active limitations.");
     Assert(Math.Abs(NativeMuteCueRuntime.CalculateUsbFreeFallbackIntervalMilliseconds(8, 10d) - 125d) < 0.01,
         "The USB-free sweep must scale its interval for eight selected sources.");
