@@ -130,6 +130,36 @@ try
         "Explicit hotkey/click requests must retain their existing rendered-probe precedence.");
     Assert(BeacnAppScanner.AllowsRenderedProbeForMask(15),
         "Regular BEACN requests must preserve their original rendered-probe behavior.");
+    var editableHeaders = new BeacnAppScanner.EditableFaderHeaderTracker<string>();
+    Assert(editableHeaders.Observe(true, false, false, "System.<empty>", "System") is null,
+        "An edit control alone is not a verified fader header.");
+    Assert(editableHeaders.Observe(false, false, true, "MixerKnobUIMenu.<empty>", null) is null,
+        "The mixer menu must preserve a pending editable header.");
+    Assert(editableHeaders.Observe(false, true, false, ".<empty>", null) is null,
+        "Card containers must preserve a pending editable header.");
+    Assert(editableHeaders.Observe(false, false, true, "lockButton.<empty>", null) == "System",
+        "The lock control must confirm the editable System fader header.");
+    Assert(editableHeaders.Observe(false, false, true, "lockButton.<empty>", null) is null,
+        "A lock must not reuse an already confirmed header.");
+    Assert(editableHeaders.Observe(true, false, false, "Edge.<empty>", "Edge") is null,
+        "An application assignment is not itself a fader header.");
+    Assert(editableHeaders.Observe(false, false, false, "Knob: Mute to All.<empty>", null) is null,
+        "An action label must discard an unconfirmed nested edit.");
+    Assert(editableHeaders.Observe(false, false, true, "lockButton.<empty>", null) is null,
+        "A later unrelated lock must not claim an application assignment.");
+    Assert(editableHeaders.Observe(true, false, false, "Custom Mic.<empty>", "Custom Mic") is null &&
+        editableHeaders.Observe(false, true, false, ".<empty>", null) is null &&
+        editableHeaders.Observe(false, false, true, "lockButton.<empty>", null) == "Custom Mic",
+        "Custom-named cards and cards without a mixer-menu button must also be discoverable.");
+    Assert(editableHeaders.Observe(true, false, false, "MIC!!!.<empty>", "MIC!!!") is null &&
+        editableHeaders.Observe(false, true, false, ".<empty>", null) is null &&
+        editableHeaders.Observe(true, false, false, "Game Capture.<empty>", "Game Capture") is null &&
+        editableHeaders.Observe(false, false, false, "Mute to Audience.<empty>", null) is null &&
+        editableHeaders.Observe(true, false, false, "Mic.<empty>", "Mic") is null &&
+        editableHeaders.Observe(false, false, true, "MixerKnobUIMenu.<empty>", null) is null &&
+        editableHeaders.Observe(false, false, true, "lockButton.<empty>", null) == "Mic",
+        "Nested device assignment edits must not replace the next real fader identity.");
+
     Assert(NativeMuteCueRuntime.VerifiedAllActionLabels.SequenceEqual(["Knob: Mute to All"]), "The native scanner must use BEACN's verified All action label.");
     Assert(NativeMuteCueRuntime.VerifiedAudienceActionLabels.SequenceEqual(["Mute to Audience"]), "The native scanner must use BEACN's verified Audience action label.");
 
